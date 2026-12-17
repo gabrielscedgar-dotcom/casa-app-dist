@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convite para o aplicativo Casa</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#EEF3F7;color:#12212E;margin:0;padding:24px}
+.card{max-width:480px;margin:8vh auto;background:#fff;border:1px solid #B9CBD8;border-radius:16px;padding:28px}
+h1{font-size:24px;margin:0 0 12px}p{color:#43596B;line-height:1.5}
+a.btn{display:block;text-align:center;background:#0B6FA4;color:#fff;text-decoration:none;
+font-weight:700;padding:16px;border-radius:12px;margin:18px 0 10px}
+a.sec{display:block;text-align:center;color:#0B6FA4;font-weight:600;padding:12px}
+code{background:#EEF3F7;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Convite para o aplicativo Casa</h1>
+<p id="msg">Abrindo o Casa para entrar com seu convite… Conecte no Wi-Fi da casa.</p>
+<a class="btn" id="abrir" href="#">Abrir o Casa e entrar</a>
+<a class="sec" id="instalar" href="https://github.com/gabrielscedgar-dotcom/casa-app-dist/releases/latest/download/casa-1.24.apk">Não tenho o Casa — instalar</a>
+<p>Depois de instalar, toque de novo no link do convite que você recebeu.
+Se precisar digitar na mão: engrenagem → Entrar com convite, código <code id="codigo">—</code>.</p>
+</div>
+<script>
+(function(){
+  var bruto = (location.hash || "").replace(/^#/,"") || (location.search||"").replace(/^\?/,"");
+  var p = new URLSearchParams(bruto);
+  var codigo = p.get("codigo") || p.get("convite") || "";
+  var endereco = p.get("endereco") || "";
+  document.getElementById("codigo").textContent = codigo || "—";
+  var destino = "casa://convite?codigo=" + encodeURIComponent(codigo)
+    + (endereco ? "&endereco=" + encodeURIComponent(endereco) : "");
+  document.getElementById("abrir").href = destino;
+  if (codigo) {
+    setTimeout(function(){ location.href = destino; }, 400);
+    setTimeout(function(){
+      document.getElementById("msg").textContent =
+        "Se o Casa não abriu, ele pode não estar instalado: instale pelo botão abaixo e depois toque de novo no link do convite.";
+    }, 2500);
+  } else {
+    document.getElementById("msg").textContent =
+      "Este link veio sem código de convite. Peça um convite novo a quem te chamou.";
+  }
+})();
+</script>
+</body>
+</html>
