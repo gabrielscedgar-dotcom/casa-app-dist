@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Convite para o Lume</title>
+<link rel="icon" type="image/png" href="logo-lume.png">
 <style>
 /* Mesmas cores do aplicativo: fundo creme, cartão claro,
    azul do botão principal e âmbar da chama. */
@@ -11,8 +12,7 @@ body{font-family:system-ui,sans-serif;background:#FBF6EC;color:#17233B;margin:0;
 .card{max-width:480px;margin:8vh auto;background:#FFFDF8;border:1px solid #F0E5CF;
 border-radius:20px;padding:28px;box-shadow:0 8px 28px rgba(180,95,6,.10)}
 .marca{display:flex;align-items:center;gap:12px;margin-bottom:6px}
-.marca .chama{width:44px;height:44px;border-radius:50%;background:#041634;
-display:flex;align-items:center;justify-content:center;flex:none}
+.marca .logo{width:52px;height:52px;border-radius:14px;flex:none;object-fit:cover}
 h1{font-size:24px;margin:0}
 p{color:#556073;line-height:1.5}
 a.btn{display:block;text-align:center;background:#2563EB;color:#fff;text-decoration:none;
@@ -26,20 +26,25 @@ code{background:#FFF1D6;color:#B45F06;padding:2px 6px;border-radius:6px;font-wei
 <body>
 <div class="card">
 <div class="marca">
-<span class="chama"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#F6C15C" d="M12 2c1 4-3 5.5-3 9a3 3 0 0 0 6 0c0-1.2-.5-2.2-1.2-3.2C16.2 9.4 18 11.4 18 14a6 6 0 0 1-12 0c0-5 5-7 6-12z"/></svg></span>
+<img class="logo" src="logo-lume.png" alt="Lume">
 <h1>Convite para o Lume</h1>
 </div>
 <p id="msg">Você recebeu um convite para usar o Lume. Escolha uma opção:</p>
 <a class="btn" id="abrir" href="#">Já tenho o Lume — entrar e configurar</a>
 <a class="sec" id="instalar"
-   href="https://github.com/gabrielscedgar-dotcom/casa-app-dist/releases/latest">Não tenho o Lume — instalar</a>
+   href="https://github.com/gabrielscedgar-dotcom/casa-app-dist/releases/latest">Não tenho o Lume — baixar e instalar</a>
 <div id="depois">
-<p><strong>Terminou de instalar?</strong> Toque no botão abaixo: o Lume abre
-já com as suas credenciais e a configuração do convite, sem digitar nada.</p>
+<p><strong>Quando o download terminar</strong>, toque na notificação do
+download (ou em <strong>Abrir</strong>, na barra do navegador): a instalação
+começa na hora, sem ir à pasta Downloads. O Android pede essa confirmação
+por segurança; nenhum site consegue instalar sozinho.</p>
+<p><strong>Terminou de instalar?</strong> Volte a esta tela e toque no botão
+abaixo: o Lume abre já com as suas credenciais e a configuração do convite,
+sem digitar nada.</p>
 <a class="btn" id="entrar-depois" href="#">Já instalei — entrar e configurar</a>
 </div>
-<p>Se precisar digitar na mão: engrenagem → Entrar com convite,
-código <code id="codigo">—</code>.</p>
+<p>Código de reserva: <code id="codigo">—</code>. Pelo link, nem ele
+precisa digitar.</p>
 </div>
 <script>
 (function(){
@@ -145,7 +150,8 @@ código <code id="codigo">—</code>.</p>
     } catch (e) { /* aba continua com o botão abaixo */ }
     document.getElementById("depois").style.display = "block";
     document.getElementById("msg").textContent =
-      "Baixando o Lume… Instale o arquivo baixado e volte a esta tela.";
+      "Baixando o Lume… Ao terminar, toque na notificação do " +
+      "download para instalar, sem ir à pasta Downloads.";
   });
 })();
 </script>
