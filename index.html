@@ -3,46 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Convite para o aplicativo Casa</title>
+<title>Convite para o aplicativo Lume</title>
 <style>
 body{font-family:system-ui,sans-serif;background:#EEF3F7;color:#12212E;margin:0;padding:24px}
 .card{max-width:480px;margin:8vh auto;background:#fff;border:1px solid #B9CBD8;border-radius:16px;padding:28px}
 h1{font-size:24px;margin:0 0 12px}p{color:#43596B;line-height:1.5}
 a.btn{display:block;text-align:center;background:#0B6FA4;color:#fff;text-decoration:none;
 font-weight:700;padding:16px;border-radius:12px;margin:18px 0 10px}
-a.sec{display:block;text-align:center;color:#0B6FA4;font-weight:600;padding:12px}
+a.sec{display:block;text-align:center;background:#fff;color:#0B6FA4;text-decoration:none;
+font-weight:700;padding:16px;border:2px solid #0B6FA4;border-radius:12px;margin:10px 0}
+#depois{display:none;border-top:1px solid #B9CBD8;margin-top:20px;padding-top:6px}
 code{background:#EEF3F7;padding:2px 6px;border-radius:6px}
 </style>
 </head>
 <body>
 <div class="card">
-<h1>Convite para o aplicativo Casa</h1>
-<p id="msg">Abrindo o Casa para entrar com seu convite… Conecte no Wi-Fi da casa.</p>
-<a class="btn" id="abrir" href="#">Abrir o Casa e entrar</a>
-<a class="sec" id="instalar" href="https://github.com/gabrielscedgar-dotcom/casa-app-dist/releases/latest/download/casa-1.24.apk">Não tenho o Casa — instalar</a>
-<p>Depois de instalar, toque de novo no link do convite que você recebeu.
-Se precisar digitar na mão: engrenagem → Entrar com convite, código <code id="codigo">—</code>.</p>
+<h1>Convite para o aplicativo Lume</h1>
+<p id="msg">Você recebeu um convite para usar o Lume. Escolha uma opção:</p>
+<a class="btn" id="abrir" href="#">Já tenho o Lume — entrar e configurar</a>
+<a class="sec" id="instalar"
+   href="https://github.com/gabrielscedgar-dotcom/casa-app-dist/releases/latest">Não tenho o Lume — instalar</a>
+<div id="depois">
+<p><strong>Terminou de instalar?</strong> Toque no botão abaixo: o Lume abre
+já com as suas credenciais e a configuração do convite, sem digitar nada.</p>
+<a class="btn" id="entrar-depois" href="#">Já instalei — entrar e configurar</a>
+</div>
+<p>Se precisar digitar na mão: engrenagem → Entrar com convite,
+código <code id="codigo">—</code>.</p>
 </div>
 <script>
 (function(){
-  var bruto = (location.hash || "").replace(/^#/,"") || (location.search||"").replace(/^\?/,"");
+  // Convite no fragmento (#): código e endereços não vão para servidor
+  // nenhum; só esta página e o aplicativo no celular da pessoa leem.
+  var bruto = (location.hash || "").replace(/^#/,"")
+    || (location.search || "").replace(/^\?/,"");
   var p = new URLSearchParams(bruto);
   var codigo = p.get("codigo") || p.get("convite") || "";
   var endereco = p.get("endereco") || "";
+  var remoto = p.get("remoto") || "";
+
+  // Sem código no link (ex.: voltou a esta aba depois de instalar):
+  // recupera o convite guardado neste navegador ao tocar em instalar.
+  if (!codigo) {
+    try {
+      var guardado = JSON.parse(
+        localStorage.getItem("lume-convite") || "null");
+      if (guardado && guardado.codigo) {
+        codigo = guardado.codigo;
+        endereco = endereco || guardado.endereco || "";
+        remoto = remoto || guardado.remoto || "";
+      }
+    } catch (e) { /* sem armazenamento: segue só com o link */ }
+  }
+
   document.getElementById("codigo").textContent = codigo || "—";
+
+  // Entrega TODOS os dados do convite ao aplicativo (código, endereço
+  // da casa e endereço remoto/túnel): ele resgata e configura sozinho.
   var destino = "casa://convite?codigo=" + encodeURIComponent(codigo)
-    + (endereco ? "&endereco=" + encodeURIComponent(endereco) : "");
+    + (endereco ? "&endereco=" + encodeURIComponent(endereco) : "")
+    + (remoto ? "&remoto=" + encodeURIComponent(remoto) : "");
   document.getElementById("abrir").href = destino;
-  if (codigo) {
-    setTimeout(function(){ location.href = destino; }, 400);
-    setTimeout(function(){
-      document.getElementById("msg").textContent =
-        "Se o Casa não abriu, ele pode não estar instalado: instale pelo botão abaixo e depois toque de novo no link do convite.";
-    }, 2500);
-  } else {
+  document.getElementById("entrar-depois").href = destino;
+
+  if (!codigo) {
     document.getElementById("msg").textContent =
       "Este link veio sem código de convite. Peça um convite novo a quem te chamou.";
   }
+
+  // Instalação: NUNCA apontar para um arquivo com versão no nome
+  // (casa-1.24.apk etc.) — a cada versão nova esse arquivo some da
+  // release mais recente e o link vira 404. A página pergunta ao
+  // GitHub qual é a release mais recente e usa o APK dela; se a
+  // pergunta falhar, o botão cai na página da release mais recente,
+  // que também nunca dá 404.
+  var instalar = document.getElementById("instalar");
+  fetch("https://api.github.com/repos/gabrielscedgar-dotcom/" +
+        "casa-app-dist/releases/latest",
+        {headers: {"Accept": "application/vnd.github+json"}})
+    .then(function(r){ if (!r.ok) throw new Error(r.status);
+                        return r.json(); })
+    .then(function(rel){
+      var apk = (rel.assets || []).filter(function(a){
+        return /\.apk$/i.test(a.name || "");
+      })[0];
+      if (apk && apk.browser_download_url) {
+        instalar.href = apk.browser_download_url;
+      }
+    })
+    .catch(function(){ /* mantém a página da release mais recente */ });
+
+  // Ao tocar em instalar: guarda o convite neste navegador e mostra
+  // o botão de entrar já configurado para quando a instalação acabar.
+  instalar.addEventListener("click", function(){
+    try {
+      localStorage.setItem("lume-convite", JSON.stringify(
+        {codigo: codigo, endereco: endereco, remoto: remoto}));
+    } catch (e) { /* aba continua com o botão abaixo */ }
+    document.getElementById("depois").style.display = "block";
+    document.getElementById("msg").textContent =
+      "Baixando o Lume… Instale o arquivo baixado e volte a esta tela.";
+  });
 })();
 </script>
 </body>
