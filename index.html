@@ -3,22 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Convite para o aplicativo Lume</title>
+<title>Convite para o Lume</title>
 <style>
-body{font-family:system-ui,sans-serif;background:#EEF3F7;color:#12212E;margin:0;padding:24px}
-.card{max-width:480px;margin:8vh auto;background:#fff;border:1px solid #B9CBD8;border-radius:16px;padding:28px}
-h1{font-size:24px;margin:0 0 12px}p{color:#43596B;line-height:1.5}
-a.btn{display:block;text-align:center;background:#0B6FA4;color:#fff;text-decoration:none;
-font-weight:700;padding:16px;border-radius:12px;margin:18px 0 10px}
-a.sec{display:block;text-align:center;background:#fff;color:#0B6FA4;text-decoration:none;
-font-weight:700;padding:16px;border:2px solid #0B6FA4;border-radius:12px;margin:10px 0}
-#depois{display:none;border-top:1px solid #B9CBD8;margin-top:20px;padding-top:6px}
-code{background:#EEF3F7;padding:2px 6px;border-radius:6px}
+/* Mesmas cores do aplicativo: fundo creme, cartão claro,
+   azul do botão principal e âmbar da chama. */
+body{font-family:system-ui,sans-serif;background:#FBF6EC;color:#17233B;margin:0;padding:24px}
+.card{max-width:480px;margin:8vh auto;background:#FFFDF8;border:1px solid #F0E5CF;
+border-radius:20px;padding:28px;box-shadow:0 8px 28px rgba(180,95,6,.10)}
+.marca{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.marca .chama{width:44px;height:44px;border-radius:50%;background:#041634;
+display:flex;align-items:center;justify-content:center;flex:none}
+h1{font-size:24px;margin:0}
+p{color:#556073;line-height:1.5}
+a.btn{display:block;text-align:center;background:#2563EB;color:#fff;text-decoration:none;
+font-weight:700;padding:16px;border-radius:14px;margin:18px 0 10px}
+a.sec{display:block;text-align:center;background:#FFF1D6;color:#B45F06;text-decoration:none;
+font-weight:700;padding:16px;border:2px solid #F59E0B;border-radius:14px;margin:10px 0}
+#depois{display:none;border-top:1px solid #F0E5CF;margin-top:20px;padding-top:6px}
+code{background:#FFF1D6;color:#B45F06;padding:2px 6px;border-radius:6px;font-weight:700}
 </style>
 </head>
 <body>
 <div class="card">
-<h1>Convite para o aplicativo Lume</h1>
+<div class="marca">
+<span class="chama"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#F6C15C" d="M12 2c1 4-3 5.5-3 9a3 3 0 0 0 6 0c0-1.2-.5-2.2-1.2-3.2C16.2 9.4 18 11.4 18 14a6 6 0 0 1-12 0c0-5 5-7 6-12z"/></svg></span>
+<h1>Convite para o Lume</h1>
+</div>
 <p id="msg">Você recebeu um convite para usar o Lume. Escolha uma opção:</p>
 <a class="btn" id="abrir" href="#">Já tenho o Lume — entrar e configurar</a>
 <a class="sec" id="instalar"
@@ -35,12 +45,16 @@ código <code id="codigo">—</code>.</p>
 (function(){
   // Convite no fragmento (#): código e endereços não vão para servidor
   // nenhum; só esta página e o aplicativo no celular da pessoa leem.
+  // Forma curta (1.88): c=código, e=endereço da casa,
+  // r=túnel compactado. Links antigos (codigo/endereco/remoto)
+  // continuam aceitos.
   var bruto = (location.hash || "").replace(/^#/,"")
     || (location.search || "").replace(/^\?/,"");
   var p = new URLSearchParams(bruto);
-  var codigo = p.get("codigo") || p.get("convite") || "";
-  var endereco = p.get("endereco") || "";
+  var codigo = p.get("c") || p.get("codigo") || p.get("convite") || "";
+  var endereco = p.get("e") || p.get("endereco") || "";
   var remoto = p.get("remoto") || "";
+  var curto = p.get("r") || "";
 
   // Sem código no link (ex.: voltou a esta aba depois de instalar):
   // recupera o convite guardado neste navegador ao tocar em instalar.
@@ -52,9 +66,36 @@ código <code id="codigo">—</code>.</p>
         codigo = guardado.codigo;
         endereco = endereco || guardado.endereco || "";
         remoto = remoto || guardado.remoto || "";
+        curto = curto || guardado.curto || "";
       }
     } catch (e) { /* sem armazenamento: segue só com o link */ }
   }
+
+  // Expande o túnel compactado de volta para o endereço completo,
+  // para o botão funcionar também em aplicativo mais antigo:
+  // a chave curta é o ponto cru da chave; o prefixo fixo da
+  // chave pública EC P-256 volta na frente.
+  function expandirCurto(r) {
+    var ponto = r.indexOf(".");
+    if (ponto <= 0) return "";
+    try {
+      var b64 = r.substring(ponto + 1)
+        .replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      var crua = atob(b64);
+      if (crua.length !== 65 || crua.charCodeAt(0) !== 4) return "";
+      var prefixo = [0x30,0x59,0x30,0x13,0x06,0x07,0x2A,0x86,0x48,
+        0xCE,0x3D,0x02,0x01,0x06,0x08,0x2A,0x86,0x48,0xCE,0x3D,
+        0x03,0x01,0x07,0x03,0x42,0x00];
+      var completa = "";
+      prefixo.forEach(function(b){ completa += String.fromCharCode(b); });
+      completa += crua;
+      var chave = btoa(completa)
+        .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      return "tunel:" + r.substring(0, ponto) + ":" + chave;
+    } catch (e) { return ""; }
+  }
+  if (!remoto && curto) remoto = expandirCurto(curto);
 
   document.getElementById("codigo").textContent = codigo || "—";
 
@@ -62,7 +103,8 @@ código <code id="codigo">—</code>.</p>
   // da casa e endereço remoto/túnel): ele resgata e configura sozinho.
   var destino = "casa://convite?codigo=" + encodeURIComponent(codigo)
     + (endereco ? "&endereco=" + encodeURIComponent(endereco) : "")
-    + (remoto ? "&remoto=" + encodeURIComponent(remoto) : "");
+    + (remoto ? "&remoto=" + encodeURIComponent(remoto)
+              : (curto ? "&r=" + encodeURIComponent(curto) : ""));
   document.getElementById("abrir").href = destino;
   document.getElementById("entrar-depois").href = destino;
 
@@ -98,7 +140,8 @@ código <code id="codigo">—</code>.</p>
   instalar.addEventListener("click", function(){
     try {
       localStorage.setItem("lume-convite", JSON.stringify(
-        {codigo: codigo, endereco: endereco, remoto: remoto}));
+        {codigo: codigo, endereco: endereco,
+         remoto: remoto, curto: curto}));
     } catch (e) { /* aba continua com o botão abaixo */ }
     document.getElementById("depois").style.display = "block";
     document.getElementById("msg").textContent =
