@@ -19,7 +19,7 @@ a.btn{display:block;text-align:center;background:#2563EB;color:#fff;text-decorat
 font-weight:700;padding:16px;border-radius:14px;margin:18px 0 10px}
 a.sec{display:block;text-align:center;background:#FFF1D6;color:#B45F06;text-decoration:none;
 font-weight:700;padding:16px;border:2px solid #F59E0B;border-radius:14px;margin:10px 0}
-#depois{display:none;border-top:1px solid #F0E5CF;margin-top:20px;padding-top:6px}
+#instrucao{display:none;border-top:1px solid #F0E5CF;margin-top:20px;padding-top:14px}
 code{background:#FFF1D6;color:#B45F06;padding:2px 6px;border-radius:6px;font-weight:700}
 </style>
 </head>
@@ -29,20 +29,16 @@ code{background:#FFF1D6;color:#B45F06;padding:2px 6px;border-radius:6px;font-wei
 <img class="logo" src="logo-lume.png" alt="Lume">
 <h1>Convite para o Lume</h1>
 </div>
-<p id="msg">Você recebeu um convite para usar o Lume. Escolha uma opção:</p>
-<a class="btn" id="abrir" href="#">Já tenho o Lume — entrar e configurar</a>
+<p id="msg">Você recebeu um convite para usar o Lume.</p>
+<a class="btn" id="abrir" href="#">Entrar no Lume</a>
 <a class="sec" id="instalar"
-   href="https://github.com/gabrielscedgar-dotcom/casa-app-dist/releases/latest">Não tenho o Lume — baixar e instalar</a>
-<div id="depois">
-<p><strong>Quando o download terminar</strong>, toque na notificação do
-download (ou em <strong>Abrir</strong>, na barra do navegador): a instalação
-começa na hora, sem ir à pasta Downloads. O Android pede essa confirmação
-por segurança; nenhum site consegue instalar sozinho.</p>
-<p><strong>Terminou de instalar?</strong> Volte a esta tela e toque no botão
-abaixo: o Lume abre já com as suas credenciais e a configuração do convite,
-sem digitar nada.</p>
-<a class="btn" id="entrar-depois" href="#">Já instalei — entrar e configurar</a>
-</div>
+   href="https://github.com/gabrielscedgar-dotcom/casa-app-dist/releases/latest">Não tenho o Lume — instalar</a>
+<p id="instrucao"><strong>Quando o download terminar</strong>, toque na
+notificação do download (ou em <strong>Abrir</strong>, na barra do
+navegador) para instalar, sem ir à pasta Downloads. Ao abrir o Lume
+pela primeira vez, ele usa o convite guardado neste aparelho e entra
+já configurado, sem digitar nada. Se voltar a esta tela, é só tocar
+em <strong>Entrar no Lume</strong> aqui em cima.</p>
 <p>Código de reserva: <code id="codigo">—</code>. Pelo link, nem ele
 precisa digitar.</p>
 </div>
@@ -111,7 +107,6 @@ precisa digitar.</p>
     + (remoto ? "&remoto=" + encodeURIComponent(remoto)
               : (curto ? "&r=" + encodeURIComponent(curto) : ""));
   document.getElementById("abrir").href = destino;
-  document.getElementById("entrar-depois").href = destino;
 
   if (!codigo) {
     document.getElementById("msg").textContent =
@@ -140,18 +135,52 @@ precisa digitar.</p>
     })
     .catch(function(){ /* mantém a página da release mais recente */ });
 
-  // Ao tocar em instalar: guarda o convite neste navegador e mostra
-  // o botão de entrar já configurado para quando a instalação acabar.
+  // Convite que atravessa a instalação: fora da Play Store,
+  // o Android não entrega ao aplicativo recém-instalado
+  // nenhum dado desta página. Ao tocar em instalar, o
+  // convite fica guardado na área de transferência com
+  // marca própria (LUME-CONVITE-1:) e o Lume, ao abrir
+  // pela primeira vez, lê e entra já configurado, sem
+  // digitar código nem endereço. Um botão só de entrar:
+  // depois de instalar, voltar aqui e tocar nele também
+  // entra configurado — nada de botão repetido.
+  function guardarConvite() {
+    var partes = ["c=" + encodeURIComponent(codigo)];
+    if (endereco) partes.push("e=" + encodeURIComponent(endereco));
+    if (curto) partes.push("r=" + encodeURIComponent(curto));
+    else if (remoto) {
+      partes.push("remoto=" + encodeURIComponent(remoto));
+    }
+    var texto = "LUME-CONVITE-1:" + partes.join("&");
+    var campo = document.createElement("textarea");
+    campo.value = texto;
+    campo.setAttribute("readonly", "");
+    campo.style.position = "fixed";
+    campo.style.opacity = "0";
+    document.body.appendChild(campo);
+    campo.select();
+    var copiou = false;
+    try { copiou = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(campo);
+    if (!copiou && navigator.clipboard
+        && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).catch(function(){});
+    }
+  }
+
   instalar.addEventListener("click", function(){
+    guardarConvite();
     try {
       localStorage.setItem("lume-convite", JSON.stringify(
         {codigo: codigo, endereco: endereco,
          remoto: remoto, curto: curto}));
-    } catch (e) { /* aba continua com o botão abaixo */ }
-    document.getElementById("depois").style.display = "block";
+    } catch (e) { /* o convite guardado continua valendo */ }
+    instalar.textContent = "Baixar o Lume de novo";
+    document.getElementById("instrucao").style.display = "block";
     document.getElementById("msg").textContent =
-      "Baixando o Lume… Ao terminar, toque na notificação do " +
-      "download para instalar, sem ir à pasta Downloads.";
+      "Baixando o Lume… Seu convite ficou guardado neste " +
+      "aparelho: ao abrir o aplicativo depois de instalar, " +
+      "ele entra já configurado.";
   });
 })();
 </script>
